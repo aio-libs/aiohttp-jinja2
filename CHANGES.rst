@@ -4,6 +4,11 @@ CHANGES
 
 .. towncrier release notes start
 
+Unreleased
+==========
+
+- Drop Python 3.10 and older, add Python 3.13, 3.14 and 3.15.
+
 1.6 (2023-11-18)
 ================
 
