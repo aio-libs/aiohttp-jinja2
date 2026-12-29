@@ -153,3 +153,38 @@ async def test_context_not_tainted(aiohttp_client):
     assert "foo: 1" == txt
 
     assert "foo" not in global_context
+
+
+async def test_context_processors_from_multiple_setups(aiohttp_client):
+    calls = []
+
+    @aiohttp_jinja2.template("tmpl.jinja2")
+    async def func(request):
+        return {}
+
+    async def first_processor(request):
+        calls.append("first")
+        return {"foo": 1}
+
+    async def second_processor(request):
+        calls.append("second")
+        return {"bar": 2}
+
+    app = web.Application()
+    loader = jinja2.DictLoader({"tmpl.jinja2": "foo: {{ foo }}, bar: {{ bar }}"})
+    aiohttp_jinja2.setup(app, loader=loader, context_processors=[first_processor])
+    second_key = web.AppKey("second_env", jinja2.Environment)
+    aiohttp_jinja2.setup(
+        app,
+        loader=loader,
+        app_key=second_key,
+        context_processors=[second_processor],
+    )
+
+    app.router.add_get("/", func)
+    client = await aiohttp_client(app)
+
+    resp = await client.get("/")
+    assert 200 == resp.status
+    assert "foo: 1, bar: 2" == await resp.text()
+    assert ["first", "second"] == calls

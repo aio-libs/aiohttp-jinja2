@@ -79,8 +79,13 @@ def setup(
         env.filters.update(filters)
     app[app_key] = env
     if context_processors:
-        app[APP_CONTEXT_PROCESSORS_KEY] = context_processors
-        app.middlewares.append(context_processors_middleware)
+        existing_processors = app.get(APP_CONTEXT_PROCESSORS_KEY, ())
+        app[APP_CONTEXT_PROCESSORS_KEY] = (
+            *existing_processors,
+            *context_processors,
+        )
+        if context_processors_middleware not in app.middlewares:
+            app.middlewares.append(context_processors_middleware)
 
     env.globals["app"] = app
 
